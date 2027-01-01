@@ -92,35 +92,29 @@ function add_sc(g)
 end
 function merge(dst,src) for k,v in pairs(src) do dst[k]=v end end
 function oob(x,y,lo,hi) return mid(lo,x,hi)!=x or mid(lo,y,hi)!=y end
-function sfx_eng() if t%32==0 then psfx(10,2,1) end end
+function sfx_eng() if t%32==0 then sfx"10" end end
 
 function drlogo(y)
-	local f={t="f6666",o="f999f",p="f9f88",s="f8f1f",h="99f99",e="f8e8f",r="f9ea9"}
-	local function dw(w,y0,s,st)
-		local x0=64-flr(((#w-1)*st+4*s+2)/2)
-		for p=0,2 do
-			for i=1,#w do
-				local g,bx=f[sub(w,i,i)],x0+(i-1)*st
-				for r=0,4 do
-					local m=tonum("0x"..sub(g,r+1,r+1))
-					for c=0,3 do
-						if band(m,shl(1,3-c))!=0 then
-							local px,py=bx+c*s,y0+r*s
-							if p<2 then
-								for d=p,2 do rectfill(px+d-1+p,py+d-1+p,px+s+d-p,py+s+d-p,p) end
-							else rectfill(px,py,px+s-1,py+s-1,10) end
-						end
+	local ps=split"-1|1|0,0|1|0,1|1|0,1|-1|1,2|-1|1,0|-1|10"
+	local function dw(g,x0,y0,s,st)
+		for p in all(ps) do
+			local o,e,cl=unpack(split(p,"|"))
+			e+=s
+			for i=0,#g-1 do
+				for c=0,3 do
+					if band(ord(g,i+1),shl(1,3-c))!=0 then
+						local px,py=x0+(i\5)*st+c*s+o,y0+i%5*s+o
+						rectfill(px,py,px+e,py+e,cl)
 					end
 				end
 			end
 		end
 	end
-	dw("top",y+5,5,25)
-	dw("shooter",y+39,3,17)
+	dw("offffoiiiooiohh",28,y+5,5,25)
+	dw("ohoaoiioiioiiiooiiiooffffohnhooinji",6,y+39,3,17)
 end
 
 function initialize()
-	sfx_p={0,0}
 	music(mon and 0 or -1,0,3)
 	frate,state,level,maxenemy,ekilled,score,combo,combo_t,shake,pwr_t,pwr_lvl=0,"start",1,10,0,0,1,0,0,0,0
 	boss,boss_spawned,boss_warn,exit_dir,trans_dir,trans_off,hl,hr,ly,ry=nil,false,0,1,1,0,0,0,2,2
@@ -166,13 +160,6 @@ function dec_r(tb)
 	for v in all(tb) do
 		v.r-=1
 		if v.r<0 then del(tb,v) end
-	end
-end
-
-function psfx(n,ch,pr)
-	if stat(46+ch)<0 or pr>=sfx_p[ch-1] then
-		sfx_p[ch-1]=pr
-		sfx(n,ch)
 	end
 end
 
@@ -258,7 +245,7 @@ function upplayer()
 		end
 	end
 	if btn(❎) and frate<=0 and q.h>0 then
-		if pwr_lvl!=1 or t%3==0 then psfx(0,2,2) end
+		if pwr_lvl!=1 or t%3==0 then sfx"0" end
 		fire(q)
 		frate=pwr_lvl==1 and 1 or pwr_lvl>=2 and 2 or 3
 	end
@@ -274,9 +261,9 @@ function upplayer()
 			del(bullets,b)
 			if not q.inv then
 				q.inv,q.t,q.h,shake=true,15,q.h-1,max(shake,2.5)
-				psfx(1,2,1) mksparks(q,rnd(5)+5)
+				mksparks(q,rnd(5)+5)
 				if q.h<1 then
-					music(-1,500) psfx(5,3,5) shake=max(shake,4)
+					music(-1,500) sfx"5" shake=max(shake,4)
 					mkexplosions(q) add_crp(px,py,11,"player")
 					q.x,q.y=-500,-500
 				end
@@ -307,7 +294,7 @@ function updbullets()
 		local x,y=b.x,b.y
 		local nx,ny=x+b.dx,y+b.dy
 		if (abs(x-b.ix)>10 or abs(y-b.iy)>10) and (hit(nx+2,y+2,2,2) or hit(x+2,ny+2,2,2)) then
-			mksparks(b) del(bullets,b) psfx(1,2,1)
+			mksparks(b) del(bullets,b)
 		else
 			b.x,b.y=nx,ny
 			if oob(nx,ny,-8,128) then del(bullets,b) end
@@ -368,7 +355,7 @@ function hit_ent(o)
 				if not hit(o.x+kx,o.y,7,7) then o.x+=kx end
 				if not hit(o.x,o.y+ky,7,7) then o.y+=ky end
 			end
-			psfx(1,2,1) mksparks(o,rnd(5)+5)
+			mksparks(o,rnd(5)+5)
 			if o.h<=0 then return true end
 		end
 	end
@@ -379,7 +366,7 @@ function uptowers()
 	for tw in all(towers) do
 		tw.flash=max(0,tw.flash-1)
 		if t%rate==0 and p.h>0 and distance(tw.x,tw.y,p.x,p.y)<52 then
-			fire(tw,p) psfx(4,3,1)
+			fire(tw,p) sfx"4"
 		end
 		if hit_ent(tw) then
 			mkexplosions(tw) on_kill(tw,3,true)
@@ -505,7 +492,7 @@ function update_mega(e)
 	sfx_eng()
 	if en then
 		if not e.enr then
-			psfx(3,3,2) e.enr,shake=true,max(shake,5)
+			sfx"3" e.enr,shake=true,max(shake,5)
 			mkdrop(x+12,y+36,"hp") mkdrop(x+2,y+36,"pwr")
 			add_exp(x+16,y+16,16,"boss")
 		end
@@ -550,7 +537,7 @@ end
 
 function update_heli(e)
 	local en,al,x,y=e.h<e.max_h*0.5,p.h>0,e.x,e.y
-	if t%4==0 then psfx(7,2,0) end
+	if t%4==0 then sfx"7" end
 	if en and t%5==0 then mkfumes(e) end
 	local tx,ty,sp=e.tx,e.ty,0.9
 	if not e.entering and al then
@@ -602,12 +589,12 @@ function upenemies()
 		if ekilled<maxenemy then
 			if #enemies<max_sim and t%sp_int==0 then mkenemies() end
 		elseif level%2==0 then
-			if not boss_spawned then boss_spawned,boss_warn=true,60 psfx(9,3,4)
+			if not boss_spawned then boss_spawned,boss_warn=true,60 sfx"9"
 			elseif boss_warn>0 then
 				boss_warn-=1
 				if boss_warn==0 then mkboss(get_boss_type()) end
 			elseif not boss then state,exit_dir="level",flr(rnd(4))+1 end
-		else state,exit_dir="level",flr(rnd(4))+1 psfx(6,3,4) end
+		else state,exit_dir="level",flr(rnd(4))+1 sfx"6" end
 	end
 
 	for e in all(enemies) do
@@ -622,12 +609,13 @@ function upenemies()
 				if mg then
 					on_kill(e,50,true,true)
 					boss,boss_warn,state,enemies,bullets,shake=nil,45,"win",{},{},10
-					music(-1) psfx(11,3,5) return
+					music(-1) sfx"11" return
 				end
 				if tp=="tank" then add_crp(x,y,68,"enemy") end
 				mkdrop(x-6,y+4,"hp") mkdrop(x+10,y+4,"pwr")
 				on_kill(e,tp=="tank" and 10 or 15,true,true)
 				shake,boss=max(shake,6),nil
+				sfx"12"
 			else
 				mkexplosions(e)
 				local j=tp=="jipe"
@@ -642,7 +630,7 @@ function upenemies()
 		else
 			local x,y,al=e.x,e.y,p.h>0
 			if e.tsk=="fire" then
-				if t%f_rate==0 and al then fire(e) psfx(4,3,1) end
+				if t%f_rate==0 and al then fire(e) sfx"4" end
 				e.ft-=1
 				if e.ft<=0 then
 					e.tsk,e.ft="walk",60
@@ -708,18 +696,30 @@ function updrops()
 				pwr_lvl,pwr_t=pwr_t>0 and 2 or 1,300
 				add_ftxt(d.x,d.y,pwr_lvl>1 and "triple!" or "rapid!",pwr_lvl>1 and 9 or 10)
 			end
-			psfx(2,3,3) del(drops,d)
+			sfx"2" del(drops,d)
 		elseif d.t<0 then del(drops,d) end
 	end
 end
 
 function add_ftxt(x,y,txt,c)
-	add(ftxt,{x=mid(4,x,124-#txt*4),y=mid(10,y,118),txt=txt,c=c,t=24,dy=-0.4,dx=0})
+	local w=#txt*4
+	x,y=mid(4,x,124-w),mid(10,y,118)
+	local dir=y>108 and -8 or 8
+	for _=1,4 do
+		local ov=false
+		for f in all(ftxt) do
+			if abs(f.y-y)<8 and x<f.x+#f.txt*4 and f.x<x+w then
+				y,ov=mid(10,f.y+dir,118),true
+			end
+		end
+		if not ov then break end
+	end
+	add(ftxt,{x=x,y=y,txt=txt,c=c,t=24,dy=-0.4,dx=0})
 end
 
 function mkexplosions(p)
 	local ct=p.sz*4
-	psfx(3,3,2)
+	sfx"3"
 	add_exp(p.x+ct,p.y+ct,p.sz>1 and 14 or 10,p.typ)
 end
 
@@ -877,7 +877,7 @@ function update_transition()
 	if trans_off>=128 then
 		for y=0,15 do for x=0,15 do mset(x,y,mget(x+16,y)) end end
 		if had_towers and #old_towers==0 then
-			add_sc(3) add_ftxt(p_end_x,p_end_y-8,"clear!+"..fmt_pts(3),10) psfx(8,3,4)
+			add_sc(3) add_ftxt(p_end_x,p_end_y-8,"clear!+"..fmt_pts(3),10) sfx"8"
 		end
 		if p.h<p.max_h then p.h=min(p.h+1,p.max_h) add_ftxt(p_end_x,p_end_y,"+1 hp",11) end
 		clr_old()
@@ -948,14 +948,14 @@ __gfx__
 27788772022aa200fff44fff666556666665566666655666666588666668866666885666666556666665566600088000006bb600766666bb0011822222811000
 2777777202222200ff4444ff616666166166661661666616616666166166661661666616616666166166661600000000006bb60000006bb00011822222811000
 2222222202222200f445544f166666611666666116666661166666611666666116666661166666611666666100000000007bb7000006bb000011882228811000
-aaaaaaa000aa10000aa00a0a10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000011888288811000
-11a111100aaa100000aa1a0a100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000118dd2dd811000
-01a100000aaa100000aa1aaa1aa1aa100000000000000000000000000000000000000000000000000000000000000000000000000000000000118d626d811000
-01a10aa10a111000aaa10a1a1aa1aa100000000000000000000000000000000000000000000000000000000000000000000000000000000000118dd2dd811000
-01a10aa10a1000001110000001111110000000000000000000000000000000000000000000000000000000000000000000000000000000000001888288810000
-000001110000000000aaa0aa10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002255255220000
-00aaa00000000000001a10a110aa0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000000
-0aa0000000000000001a10aa10a10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000000
+00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000011888288811000
+000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000118dd2dd811000
+000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000118d626d811000
+000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000118dd2dd811000
+00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001888288810000
+00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002255255220000
+00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000000
+00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000000
 000008888800000000000000000000000000080888000000600000000dd1ddd1ffffffffddd1ddd0000000000885555555555588000000000000000000000005
 000188555881000000000000000000000c018000088100000000600d1dd11111551155551dd11111000000008588888888888885800000000000000000000050
 000188555881000000000000000000000000005050810c000d60d0001111555555555115111151dd000000088111111111111111880000000000011111111500
@@ -1134,7 +1134,7 @@ c80400002d636286162461622616206161b616196161661614616116160e6160e616000050000400
 570b00001c7501c7501c7501c750000000000000000000001c7501c7501c7501c750000000000000000000001c7501c7501c7501c750000000000000000000001c7501c7501c7501c75000000000000000000000
 0104000014173007000c1000000000000000001417300700000000000000000000001417300700000000000000000000001417300700000000000000000000001417300700000000000000000000001417300700
 0005000011574160741357418074155641a064165641b064185641d0541a7541f5541b054217541d544220441f744245342103426734220342772424024297140070400704007040070400704007040070400704
-011800003f25518d0018d000050000500005000050000500005000050000500005000050000500005000050000500005000050000500005000000000000000000000000000000000000000000000000000000000
+940400003b6702b6403b67021620376702867031670266502c6502a650276502565022650206501d6501b6501965017640166401464012640106400d6400c6300a63008620076200562004620026200162000620
 011c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
 011000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
 000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
