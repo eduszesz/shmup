@@ -1,7 +1,6 @@
 pico-8 cartridge // http://www.pico-8.com
 version 43
 __lua__
-__lua__
 --topshooter 2 players
 --by eduszesz
 
@@ -10,10 +9,13 @@ function _init()
 	bio_bg=split"15,9,1,6"
 	bio_p=split"-,15|9|10|15|9|4|4|2|13|5|1|0,15|1|10|13|9|5|13|5,15|6|6|13|10|7|9|4|1|0"
 	exp_c=split"7,8,9,10"
-	cartdata"eduszesz_topshooter2p"
-	hiscore=dget(0)
+	cartdata"eduszesz_topshooter"
+	hiscore=dget(1)
 	initialize()
+	local pm=stat(6)
+	if pm!="" then state,mon="game",pm=="0" end
 	musict()
+	menuitem(2,"1 player",function() load("topshooter.p8",nil,mon and "1" or "0") end)
 end
 
 function _update()
@@ -91,10 +93,11 @@ function add_smk(x,y) add(smoke,{r=3,x=x,y=y}) end
 function add_exp(x,y,r,tp) add(explosions,{x=x,y=y,r=r,typ=tp}) end
 function add_sc(g)
 	score=score>32767-g and 32767 or score+g
-	if score>hiscore then hiscore=score dset(0,score) end
+	if score>hiscore then hiscore=score dset(1,score) end
 end
 function merge(dst,src) for k,v in pairs(src) do dst[k]=v end end
 function oob(x,y,lo,hi) return mid(lo,x,hi)!=x or mid(lo,y,hi)!=y end
+function on_scr(e) return not oob(e.x,e.y,0,128-e.sz*8) end
 function sfx_eng() if t%32==0 then sfx"10" end end
 
 function mkp(id,pi,x,y)
@@ -328,7 +331,7 @@ function updbullets()
 			mksparks(b) del(bullets,b)
 		else
 			b.x,b.y=nx,ny
-			if oob(nx,ny,-8,128) then del(bullets,b) end
+			if oob(nx,ny,-4,123) then del(bullets,b) end
 		end
 	end
 end
@@ -378,13 +381,14 @@ function mktower(ox)
 end
 
 function hit_ent(o)
+	if not on_scr(o) then return end
 	for b in all(bullets) do
 		if coll(o,b) and b.id then
 			del(bullets,b) o.flash,o.h=3,o.h-1
 			if o.typ=="sdr" then
-				local kx,ky=b.dx/3,b.dy/3
-				if not hit(o.x+kx,o.y,7,7) then o.x+=kx end
-				if not hit(o.x,o.y+ky,7,7) then o.y+=ky end
+				local nx,ny=mid(0,o.x+b.dx/3,120),mid(0,o.y+b.dy/3,120)
+				if not hit(nx,o.y,7,7) then o.x=nx end
+				if not hit(o.x,ny,7,7) then o.y=ny end
 			end
 			mksparks(o,rnd(5)+5)
 			if o.h<=0 then return true end
@@ -664,10 +668,10 @@ function upenemies()
 		elseif tp=="heli" then update_heli(e)
 		elseif tp=="mega" then update_mega(e)
 		else
-			local x,y=e.x,e.y
+			local x,y,os=e.x,e.y,on_scr(e) -- mudou
 			local tg=tgt(x,y)
 			if e.tsk=="fire" then
-				if t%f_rate==0 and tg then fire(e) sfx"4" end
+				if t%f_rate==0 and tg and os then fire(e) sfx"4" end -- mudou
 				e.ft-=1
 				if e.ft<=0 then
 					e.tsk,e.ft="walk",60
@@ -679,7 +683,7 @@ function upenemies()
 			if hit(x+e.dx+hox,y+hox,7,7) then e.dx,e.dy=0,rnd(dir) end
 			if hit(x+hox,y+e.dy+hox,7,7) then e.dx,e.dy=rnd(dir),0 end
 			set_edir(e)
-			if tg and e.tsk=="walk" and has_los(x,y,tg.x,tg.y) then
+			if tg and os and e.tsk=="walk" and has_los(x,y,tg.x,tg.y) then -- mudou
 				local px,py=tg.x,tg.y
 				if e.dx!=0 and abs(x-px)<7 then e.tsk,e.dx,e.dy="fire",0,sgn(py-y)
 				elseif e.dx==0 and abs(y-py)<7 then e.tsk,e.dx,e.dy="fire",sgn(px-x),0 end
@@ -799,14 +803,14 @@ function mkfumes(p)
 end
 
 function drhud()
-	local p1,p2=ps[1],ps[2]
-	local h1,h2,eh,by=125*(max(0,p1.h)/p1.max_h),125*(max(0,p2.h)/p2.max_h),123*min(ekilled/maxenemy,1),boss and 103 or 116
-	for i=0,1 do
-		line(0,i,127,i,0)
-		if eh>0 then line(2,i,2+eh,i,state=="level" and t%8<4 and 11 or 10) end
-		line(i,2,i,127,0) line(126+i,2,126+i,127,0)
-		if h1>0 then line(i,127,i,127-h1,p1.h<=2 and t%6<3 and 8 or 11) end
-		if h2>0 then line(126+i,127,126+i,127-h2,p2.h<=2 and t%6<3 and 8 or 12) end
+	local eh,by=123*min(ekilled/maxenemy,1),boss and 103 or 116
+	rectfill(0,0,127,1,0)
+	if eh>0 then rectfill(2,0,2+eh,1,state=="level" and t%8<4 and 11 or 10) end
+	for j=1,2 do
+		local q,x=ps[j],j*126-126
+		local qh=q.h
+		rectfill(x,2,x+1,127,0)
+		if qh>0 then rectfill(x,127,x+1,127-125*qh/q.max_h,qh<=2 and t%6<3 and 8 or 10+j) end
 	end
 	local function mv(f,y,lo,hi)
 		for q in all(ps) do
@@ -821,7 +825,7 @@ function drhud()
 	dbt(ly,"lv"..level.." "..fmt_pts(score),7)
 	if combo>1 then dbt(ly+(ly<64 and 10 or -10),"x"..combo,10) end
 	if pwr_t>0 then
-		local pc=(pwr_lvl>=2 and t%6<3) and 9 or 10
+		local pc=pwr_lvl>=2 and t%6<3 and 9 or 10
 		drpbar(74,ry,50,9,pwr_lvl>=2 and "3x" or "rf",86,36,3,pwr_t/300,pc,pc)
 	end
 	if boss_warn>0 and t%12<8 then
@@ -831,7 +835,7 @@ function drhud()
 	end
 	if boss then
 		local h,mh=boss.h,boss.max_h
-		drpbar(14,114,100,10,boss.typ,36,75,5,max(0,h)/mh,(h<mh*0.5 and t%4<2) and 10 or 8)
+		drpbar(14,114,100,10,boss.typ,36,75,5,max(0,h)/mh,h<mh*0.5 and t%4<2 and 10 or 8)
 	end
 end
 

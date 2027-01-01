@@ -11,15 +11,24 @@ function _init()
 	exp_c=split"7,8,9,10"
 	cartdata"eduszesz_topshooter"
 	hiscore=dget(0)
+	mode=0
 	initialize()
+	mon=stat(6)=="0"
 	musict()
 end
 
 function _update()
 	t+=1
 	local s=state
+	if s=="start" and (btnp(0) or btnp(1)) then
+		mode=1-mode
+		sfx"2"
+	end
 	if (s=="start" or s=="over" or s=="win") and btnp(🅾️) and (s!="win" or boss_warn<=0) then
-		if s=="start" then state="game" else initialize() end
+		if s=="start" then
+			if mode>0 then load("topshooter2p.p8",nil,mon and "1" or "0") return end
+			state="game"
+		else initialize() end
 	end
 	if s=="transition" then update_transition()
 	elseif s!="start" and s!="over" then update_game() end
@@ -52,12 +61,27 @@ function _draw()
 	end
 
 	if s=="start" then
-		drlogo(6+flr(sin(t/90)+0.5))
-		drbarc(76,73,"press 🅾️ to start",7)
-		drbarc(88,81,"❎ shoot 🅾️ strafe",7)
-		if hiscore>0 then
-			local hs="hi:"..fmt_pts(hiscore)
-			drbarc(100,#hs*4+3,hs,10)
+		drlogo(4+flr(sin(t/90)+0.5))
+		local m=mode
+		for i=0,1 do
+			local x,lb,sel=18+i*48,i<1 and "1 player" or "2 players",m==i
+			drbar(x,67,44,9)
+			if sel then rrect(x,67,44,9,2,10) end
+			print(lb,x+22-flr(txtw(lb)/2),69,sel and 10 or 6)
+		end
+		print("⬅️",9,70,0) print("⬅️",8,69,7)
+		print("➡️",113,70,0) print("➡️",112,69,7)
+		drbarc(81,73,"press 🅾️ to start",7)
+		drbarc(93,81,"❎ shoot 🅾️ strafe",7)
+		if m>0 then
+			drbar(34,105,60,9)
+			print("p1:grn",37,107,11)
+			print("p2:blu",67,107,12)
+		end
+		local hm=dget(m)
+		if hm>0 then
+			local hs="hi:"..fmt_pts(hm)
+			drbarc(m>0 and 116 or 105,#hs*4+3,hs,10)
 		end
 	elseif s=="over" or s=="win" then
 		local w,s1,s2=s=="win","score:"..fmt_pts(score).."  lv:"..lv,"hi:"..fmt_pts(hiscore)
@@ -92,6 +116,7 @@ function add_sc(g)
 end
 function merge(dst,src) for k,v in pairs(src) do dst[k]=v end end
 function oob(x,y,lo,hi) return mid(lo,x,hi)!=x or mid(lo,y,hi)!=y end
+function on_scr(e) return not oob(e.x,e.y,0,128-e.sz*8) end
 function sfx_eng() if t%32==0 then sfx"10" end end
 
 function drlogo(y)
@@ -297,7 +322,7 @@ function updbullets()
 			mksparks(b) del(bullets,b)
 		else
 			b.x,b.y=nx,ny
-			if oob(nx,ny,-8,128) then del(bullets,b) end
+			if oob(nx,ny,-4,123) then del(bullets,b) end
 		end
 	end
 end
@@ -347,13 +372,14 @@ function mktower(ox)
 end
 
 function hit_ent(o)
+	if not on_scr(o) then return end
 	for b in all(bullets) do
 		if coll(o,b) and b.id=="player" then
 			del(bullets,b) o.flash,o.h=3,o.h-1
 			if o.typ=="sdr" then
-				local kx,ky=b.dx/3,b.dy/3
-				if not hit(o.x+kx,o.y,7,7) then o.x+=kx end
-				if not hit(o.x,o.y+ky,7,7) then o.y+=ky end
+				local nx,ny=mid(0,o.x+b.dx/3,120),mid(0,o.y+b.dy/3,120)
+				if not hit(nx,o.y,7,7) then o.x=nx end
+				if not hit(o.x,ny,7,7) then o.y=ny end
 			end
 			mksparks(o,rnd(5)+5)
 			if o.h<=0 then return true end
@@ -628,9 +654,9 @@ function upenemies()
 		elseif tp=="heli" then update_heli(e)
 		elseif tp=="mega" then update_mega(e)
 		else
-			local x,y,al=e.x,e.y,p.h>0
+			local x,y,al,os=e.x,e.y,p.h>0,on_scr(e) -- mudou
 			if e.tsk=="fire" then
-				if t%f_rate==0 and al then fire(e) sfx"4" end
+				if t%f_rate==0 and al and os then fire(e) sfx"4" end -- mudou
 				e.ft-=1
 				if e.ft<=0 then
 					e.tsk,e.ft="walk",60
@@ -643,7 +669,7 @@ function upenemies()
 			if hit(x+hox,y+e.dy+hox,7,7) then e.dx,e.dy=rnd(dir),0 end
 			set_edir(e)
 			local px,py=p.x,p.y
-			if al and e.tsk=="walk" and has_los(x,y,px,py) then
+			if al and os and e.tsk=="walk" and has_los(x,y,px,py) then -- mudou
 				if e.dx!=0 and abs(x-px)<7 then e.tsk,e.dx,e.dy="fire",0,sgn(py-y)
 				elseif e.dx==0 and abs(y-py)<7 then e.tsk,e.dx,e.dy="fire",sgn(px-x),0 end
 				set_edir(e)
