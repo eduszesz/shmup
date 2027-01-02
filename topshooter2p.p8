@@ -1,7 +1,7 @@
 pico-8 cartridge // http://www.pico-8.com
 version 43
 __lua__
---topshooter 2 players
+--flashes: from lead to ashes, 2 players
 --by eduszesz
 
 function _init()
@@ -97,7 +97,7 @@ function add_sc(g)
 end
 function merge(dst,src) for k,v in pairs(src) do dst[k]=v end end
 function oob(x,y,lo,hi) return mid(lo,x,hi)!=x or mid(lo,y,hi)!=y end
-function on_scr(e) return not oob(e.x,e.y,0,128-e.sz*8) end
+function on_scr(e) return not oob(e.x,e.y,-e.sz*2,128-e.sz*6) end
 function sfx_eng() if t%32==0 then sfx"10" end end
 
 function mkp(id,pi,x,y)
@@ -122,23 +122,19 @@ function drplayers()
 end
 
 function drlogo(y)
-	local ps=split"-1|1|0,0|1|0,1|1|0,1|-1|1,2|-1|1,0|-1|10"
-	local function dw(g,x0,y0,s,st)
-		for p in all(ps) do
-			local o,e,cl=unpack(split(p,"|"))
-			e+=s
-			for i=0,#g-1 do
-				for c=0,3 do
-					if band(ord(g,i+1),shl(1,3-c))!=0 then
-						local px,py=x0+(i\5)*st+c*s+o,y0+i%5*s+o
-						rectfill(px,py,px+e,py+e,cl)
-					end
+	local g="ohnhhhhhhofioiiohoaoiioiiohnhoohoao"
+	for p in all(split"-1|1|0,0|1|0,1|1|0,1|-1|1,2|-1|1,0|-1|7") do
+		local o,e,cl=unpack(split(p,"|"))
+		for i=0,34 do
+			for c=0,3 do
+				if band(ord(g,i+1),shl(1,3-c))!=0 then
+					local px,py=6+i\5*17+c*3+o,y+9+i%5*5+o
+					rectfill(px,py,px+e+3,py+e+5,cl)
 				end
 			end
 		end
 	end
-	dw("offffoiiiooiohh",28,y+5,5,25)
-	dw("ohoaoiioiioiiiooiiiooffffohnhooinji",6,y+39,3,17)
+	drbarc(y+42,77,"from lead to ashes",7)
 end
 
 function initialize()
